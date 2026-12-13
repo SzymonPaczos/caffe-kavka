@@ -1,0 +1,93 @@
+# Caffè Kavka
+
+Sklep internetowy fikcyjnej palarni kawy. Projekt zaliczeniowy z przedmiotu „Języki programowania - PHP”:
+czysty PHP 8.4 i MariaDB, bez frameworka, bez Composera, bez JavaScriptu.
+
+Klient przegląda katalog, zakłada konto (z aktywacją mailem), składa zamówienie i śledzi jego status.
+Sprzedawca prowadzi produkty i zamówienia, administrator zarządza użytkownikami.
+Palarnia, osoby, adresy i ceny są wymyślone; nazwa nawiązuje do kawki z szyldu ojca Franza Kafki (więcej na stronie „O nas”).
+
+## Uruchomienie lokalne
+
+Potrzebny jest Docker z Docker Compose.
+
+```sh
+git clone <adres repozytorium> caffe-kavka
+cd caffe-kavka
+cp .env.example .env
+cp config/config.example.php config/config.php
+docker compose up -d --build
+```
+
+- sklep: <http://127.0.0.1:8080>
+- poczta testowa (Mailpit, tu trafiają wszystkie maile, np. link aktywacyjny): <http://127.0.0.1:8025>
+
+Przy pierwszym starcie baza wczytuje `db/schema.sql` i `db/seed.sql`. Kod jest podpięty do kontenera,
+więc zmiany w plikach widać od razu po odświeżeniu strony.
+
+- zatrzymanie: `docker compose down`
+- baza od nowa (kasuje wszystkie dane): `docker compose down -v`, potem `docker compose up -d`
+- test całości: `tools/smoke-test.sh` (przy działającym Dockerze)
+
+## Konta testowe
+
+**Tylko lokalnie.** Na serwerze produkcyjnym te konta trzeba usunąć albo ustawić im inne hasła.
+
+| Rola | E-mail | Hasło |
+|---|---|---|
+| klient | `klient@kavka.test` | `klient-kavka-1` |
+| sprzedawca | `sprzedawca@kavka.test` | `sprzedawca-kavka-1` |
+| administrator | `admin@kavka.test` | `admin-kavka-1` |
+
+## Struktura
+
+| Katalog | Zawartość |
+|---|---|
+| `public/` | jedyny katalog widoczny z sieci: jeden plik `.php` na stronę, CSS, logo, `uploads/` na zdjęcia |
+| `src/` | plik startowy, funkcje pomocnicze i klasy `Db`, `Auth`, `Cart`, `Mailer` |
+| `templates/` | wspólny nagłówek, stopka i fragmenty formularzy |
+| `content/` | długie teksty stron statycznych i stron błędów (HTML, nie kod) |
+| `config/` | konfiguracja aplikacji (w repo tylko `config.example.php`) |
+| `db/` | schemat bazy i dane testowe |
+| `lib/PHPMailer/` | biblioteka do wysyłki maili |
+| `docs/MAPA_KODU.md` | opis każdego pliku PHP |
+
+## Bezpieczeństwo
+
+| Zagrożenie | Zabezpieczenie | Plik |
+|---|---|---|
+| SQL injection | tylko zapytania przygotowane PDO, `ATTR_EMULATE_PREPARES` wyłączone, wyjątki przy błędach; sortowanie i statusy z białej listy | `src/Db.php`, `public/katalog.php`, `public/panel/zamowienia.php` |
+| XSS | każde wypisanie danych przez `e()` (`htmlspecialchars`, `ENT_QUOTES`, UTF-8); CSP bez skryptów i stylów inline | `src/helpers.php`, `src/bootstrap.php` |
+| CSRF | token w sesji sprawdzany `hash_equals` przy każdym POST w jednym miejscu; zmiany danych (też wylogowanie, usuwanie, aktywacja) tylko przez POST | `src/bootstrap.php`, `src/helpers.php` |
+| Hasła | `password_hash`, `password_verify`, `password_needs_rehash` przy logowaniu; min. 10 znaków | `src/Auth.php`, `src/helpers.php` |
+| Sesja | ciasteczko HttpOnly i SameSite=Lax, `use_strict_mode`, nowy identyfikator po zalogowaniu, wygaśnięcie po 30 min bezczynności, pełne zniszczenie przy wylogowaniu | `src/bootstrap.php`, `src/Auth.php` |
+| Zgadywanie haseł | 5 błędnych prób blokuje konto na 15 min; ten sam komunikat dla złego e-maila, hasła i blokady | `src/Auth.php` |
+| Dostęp | rola sprawdzana na serwerze na początku każdej strony panelu (403, gość do logowania); zamówienie klienta pobierane z warunkiem na `user_id` | `src/Auth.php`, `public/zamowienie.php` |
+| Manipulacja formularzem | ceny, sumy i stany tylko z bazy; ilości to liczby całkowite 1-20; stan zmniejszany warunkowo w transakcji | `src/Cart.php`, `public/koszyk.php`, `public/zamow.php` |
+| Upload | do 2 MB, typ z zawartości (`finfo`) i `getimagesize`, losowa nazwa z rozszerzeniem z typu; w `uploads/` serwer wydaje tylko obrazy, bez listowania; stary plik usuwany | `public/panel/produkt.php`, `public/uploads/.htaccess` |
+| Tokeny aktywacji | `random_bytes`, w bazie tylko skrót SHA-256, ważność 24 h, jednorazowe (kasowane przy użyciu) | `public/rejestracja.php`, `public/aktywacja.php` |
+| Konfiguracja | sekrety w `.env` i `config/config.php` poza repo; `debug` false: błędy tylko do logu, użytkownik widzi stronę 500 | `config/config.example.php`, `src/bootstrap.php` |
+| Nagłówki | `Content-Security-Policy` z `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`; bez wersji PHP i Apache | `src/bootstrap.php`, `public/.htaccess`, `docker/` |
+
+## Wersje
+
+- PHP 8.4 (`php:8.4.28-apache`), MariaDB 11.4 (`mariadb:11.4.14`), Mailpit (`axllent/mailpit:v1.35.1`)
+- PHPMailer **7.5.0** (pliki `PHPMailer.php`, `SMTP.php`, `Exception.php` i `LICENSE` z wydania na GitHubie).
+  Seria 6.x (ostatnia 6.12.0) ma niezałatane zgłoszenia bezpieczeństwa z grudnia 2026, poprawione dopiero w 7.4.0;
+  wersja 7 ma to samo API, którego używa `src/Mailer.php`.
+
+## Rozmiar kodu
+
+Linie kodu w plikach `.php` poza `lib/` (bez pustych i bez samych komentarzy):
+
+```sh
+find . -name '*.php' -not -path './lib/*' -print0 | xargs -0 cat | grep -cvE '^\s*($|//|#|/\*|\*)'
+```
+
+Wynik: **1086** (z lokalnym `config/config.php`).
+
+## Na hosting (później)
+
+Katalog główny domeny ustawić na `public/`, w `config/config.php` wpisać dane bazy i SMTP od hostingu,
+`'debug' => false` i prawdziwy `base_url`. Schemat bazy z `db/schema.sql`; danych testowych z hasłami z tego README
+na produkcję nie wgrywać.

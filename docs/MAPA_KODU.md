@@ -1,0 +1,96 @@
+# Mapa kodu
+
+Każdy plik PHP w jednym, dwóch zdaniach: co robi i z czego korzysta. Kolejność: od fundamentów do stron.
+
+## Jak przebiega jedno żądanie
+
+1. Apache dostaje adres, np. `/katalog`. Reguła w `public/.htaccess` uruchamia `public/katalog.php`.
+2. Strona zaczyna się od `require` pliku `src/bootstrap.php`: konfiguracja, klasy, nagłówki, sesja, kontrola CSRF.
+3. Strona sprawdza dostęp (`Auth::requireRole`), obsługuje ewentualny POST (walidacja, zapis, `redirect` 303),
+   a potem ustawia `$title`, dołącza `templates/header.php`, wypisuje swój HTML i dołącza `templates/footer.php`.
+
+## Konfiguracja
+
+- `config/config.example.php`: wzór konfiguracji (debug, adres sklepu, baza, SMTP) z wartościami dla lokalnego Dockera.
+  Kopiuje się go do `config/config.php`.
+- `config/config.php`: prawdziwa konfiguracja danej instalacji, poza repozytorium. Wczytuje ją `src/bootstrap.php` do stałej `CONFIG`.
+
+## src/ (wspólna logika, niewidoczna z sieci)
+
+- `src/bootstrap.php`: plik startowy każdej strony. Wczytuje konfigurację i klasy, ustawia obsługę błędów
+  (lokalnie na ekran, produkcyjnie do logu i strona 500), nagłówki bezpieczeństwa, sesję z wygaśnięciem
+  po 30 minutach i odrzuca każdy POST bez poprawnego tokenu CSRF.
+- `src/helpers.php`: zwykłe funkcje używane wszędzie: `e()` (bezpieczne wypisywanie), `price()` i `parse_price()`
+  (grosze), `post()`, `get()`, `to_int()`, `redirect()` z komunikatem, `flash()`, token CSRF, `error_page()`,
+  `find_or_404()`, generatory pól formularza `field()` i `select()` oraz walidacja `validate_person()` i `password_error()`.
+  Na górze stałe: role, rodzaje produktów, statusy zamówień.
+- `src/Db.php`: klasa `Db` z jednym połączeniem PDO (wyjątki, prawdziwe zapytania przygotowane) i trzema skrótami:
+  `run()` wykonuje zapytanie z parametrami `?`, `one()` zwraca jeden wiersz albo null, `all()` wszystkie wiersze.
+- `src/Auth.php`: klasa `Auth`: `user()` czyta zalogowanego użytkownika z bazy po id z sesji, `login()` sprawdza hasło,
+  blokadę po 5 błędach i aktywność konta, `logout()` niszczy sesję, `requireRole()` pilnuje dostępu na początku strony.
+- `src/Cart.php`: klasa `Cart`: koszyk w sesji jako tablica `[id produktu => ilość]`; `lines()` dociąga z bazy
+  nazwy, ceny i stany, `total()` liczy sumę w groszach.
+- `src/Mailer.php`: klasa `Mailer` z jedną metodą `send()`, która wysyła mail tekstowy przez SMTP biblioteką PHPMailer
+  (lokalnie do Mailpita). Błąd wysyłki zapisuje w logu i zwraca false.
+
+## templates/ (fragmenty HTML dołączane przez strony)
+
+- `templates/header.php`: początek dokumentu, logo, menu zależne od roli (z formularzem POST do wylogowania)
+  i komunikaty jednorazowe z sesji. Korzysta z `Auth::user()` i `Cart::count()`.
+- `templates/footer.php`: stopka i zamknięcie dokumentu.
+- `templates/person-fields.php`: pola imię, nazwisko, telefon, adres; wspólne dla rejestracji, konta i panelu admina.
+- `templates/order-details.php`: status, adres i pozycje zamówienia z cenami z chwili zakupu; używają go klient i sprzedawca.
+
+## public/ (strony)
+
+Strony dostępne dla wszystkich:
+
+- `public/index.php`: strona główna, wstawia treść z `content/home.html`.
+- `public/o-nas.php`, `public/kontakt.php`, `public/regulamin.php`: strony statyczne, każda wstawia swój plik z `content/`.
+- `public/403.php`, `public/404.php`: własne strony błędów dla adresów obsługiwanych przez Apache (np. zablokowany plik
+  w `uploads/`); te same strony pokazuje `error_page()` w PHP.
+- `public/katalog.php`: katalog widocznych produktów z filtrem rodzaju, wyszukiwaniem `LIKE`, sortowaniem z białej listy
+  (zapamiętanym w ciasteczku) i paginacją `LIMIT/OFFSET`.
+- `public/produkt.php`: karta jednego widocznego produktu i formularz „Do koszyka” (POST do `koszyk.php`).
+- `public/koszyk.php`: dodawanie, zmiana ilości i usuwanie pozycji koszyka (POST), potem tabela koszyka.
+  Do koszyka trafia tylko produkt widoczny i dostępny, w ilości nie większej niż stan.
+
+Konto:
+
+- `public/rejestracja.php`: formularz rejestracji z walidacją, zapis konta nieaktywnego ze skrótem tokenu
+  i mail z linkiem aktywacyjnym (`Mailer`).
+- `public/aktywacja.php`: strona z linku: GET pokazuje przycisk, POST jednym `UPDATE` aktywuje konto, jeśli skrót tokenu
+  się zgadza i nie minęły 24 godziny, i od razu kasuje token.
+- `public/logowanie.php`: formularz logowania, całą logikę robi `Auth::login()`.
+- `public/wyloguj.php`: tylko POST, wywołuje `Auth::logout()`.
+- `public/konto.php`: dwa formularze: dane i adres (`validate_person`) oraz zmiana hasła z podaniem obecnego.
+
+Zamówienia klienta (zalogowani):
+
+- `public/zamow.php`: adres dostawy podpowiedziany z profilu i zapis zamówienia w transakcji: nagłówek, pozycje
+  i warunkowe zmniejszenie stanu; gdy czegoś zabraknie, `rollBack` cofa całość. Wysyła mail z potwierdzeniem.
+- `public/zamowienia.php`: lista zamówień zalogowanego użytkownika.
+- `public/zamowienie.php`: szczegóły jednego zamówienia, pobierane z warunkiem `user_id`, więc cudze daje 404.
+
+Panel sprzedawcy (sprzedawca i admin):
+
+- `public/panel/produkty.php`: tabela wszystkich produktów, także ukrytych.
+- `public/panel/produkt.php`: dodawanie i edycja produktu ze zdjęciem (sprawdzanie typu przez `finfo`
+  i `getimagesize`, losowa nazwa pliku, usuwanie starego), ukrywanie i usuwanie tylko produktów bez zamówień.
+- `public/panel/zamowienia.php`: lista zamówień wszystkich klientów z filtrem statusu (biała lista).
+- `public/panel/zamowienie.php`: szczegóły zamówienia i zmiana statusu w transakcji; anulowanie zwraca towar na stan,
+  statusy „zrealizowane” i „anulowane” są końcowe, klient dostaje mail o zmianie.
+
+Panel administratora (tylko admin):
+
+- `public/admin/uzytkownicy.php`: lista użytkowników.
+- `public/admin/uzytkownik.php`: podgląd, dodanie (z rolą i hasłem), edycja (rola, dane, aktywność, opcjonalnie hasło)
+  i usunięcie użytkownika. Admin nie usunie, nie zdegraduje i nie wyłączy samego siebie; użytkownik z zamówieniami
+  jest tylko dezaktywowany.
+
+## Pliki, które nie są PHP, a warto je znać
+
+- `public/.htaccess`: adresy bez `.php`, strony błędów, `nosniff` dla plików statycznych.
+- `public/uploads/.htaccess`: w katalogu zdjęć serwer wydaje tylko pliki `.jpg`, `.png`, `.webp` o losowej nazwie.
+- `db/schema.sql`, `db/seed.sql`: tabele z kluczami obcymi i indeksami oraz fikcyjne dane testowe.
+- `tools/smoke-test.sh`: test całego sklepu curlem (rejestracja, zamówienia, panele, zabezpieczenia).
