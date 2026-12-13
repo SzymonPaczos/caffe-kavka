@@ -1,0 +1,9 @@
+# Sekrety i konfiguracja lokalna (w repo są tylko wersje .example)
+.env
+config/config.php
+
+# Zdjęcia wgrane przez panel (zostaje tylko .htaccess blokujący skrypty)
+public/uploads/*
+!public/uploads/.htaccess
+
+.DS_Store
