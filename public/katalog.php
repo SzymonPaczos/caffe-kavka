@@ -54,7 +54,14 @@ require ROOT . '/templates/header.php';
 <?php endif ?>
 <div class="grid">
   <?php foreach ($products as $product): ?>
-    <?php require ROOT . '/templates/product-card.php' ?>
+    <article class="card">
+      <a href="/produkt?id=<?= e($product['id']) ?>">
+        <img src="<?= e(product_image($product['image'])) ?>" alt="" width="300" height="300" loading="lazy">
+        <h3><?= e($product['name']) ?></h3>
+      </a>
+      <p class="muted"><?= e($product['origin']) ?></p>
+      <p class="price"><?= price($product['price_gr']) ?><?php if ($product['stock'] < 1): ?> <span class="badge">wyprzedane</span><?php endif ?></p>
+    </article>
   <?php endforeach ?>
 </div>
 <?php if ($pages > 1): ?>

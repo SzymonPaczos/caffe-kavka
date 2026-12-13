@@ -10,7 +10,7 @@ require ROOT . '/templates/header.php';
 <article class="product">
   <img src="<?= e(product_image($product['image'])) ?>" alt="<?= e($product['name']) ?>" width="480" height="480">
   <div>
-    <p class="muted"><?= $product['type'] === 'kawa' ? 'Kawa' : 'Akcesoria' ?> <?= e($product['origin']) ?></p>
+    <p class="muted"><?= $product['type'] === 'kawa' ? 'Kawa' : 'Akcesoria' ?><?php if ($product['origin'] !== ''): ?> · <?= e($product['origin']) ?><?php endif ?></p>
     <h1><?= e($product['name']) ?></h1>
     <p><?= nl2br(e($product['description'])) ?></p>
     <p class="price"><?= price($product['price_gr']) ?></p>

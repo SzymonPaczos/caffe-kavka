@@ -67,7 +67,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && post('action') === 'save' && $error
     if ($extension !== null) {
         // Losowa nazwa: nikt nie narzuci własnej nazwy pliku ani nie nadpisze innego zdjęcia.
         $product['image'] = bin2hex(random_bytes(16)) . '.' . $extension;
-        move_uploaded_file($file['tmp_name'], ROOT . '/public/uploads/' . $product['image']);
+        if (!move_uploaded_file($file['tmp_name'], ROOT . '/public/uploads/' . $product['image'])) {
+            throw new RuntimeException('Nie udało się zapisać zdjęcia w public/uploads/ (uprawnienia katalogu?).');
+        }
     }
     $params = [$product['name'], $product['type'], $product['description'], $product['origin'], $priceGr, $stock, $product['image'], $product['is_visible']];
     if ($id === null) {

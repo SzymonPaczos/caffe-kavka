@@ -33,8 +33,7 @@ final class Cart {
         }
         // Tyle znaków ? ile produktów, np. "?,?,?"; same wartości idą osobno jako parametry.
         $placeholders = implode(',', array_fill(0, count($items), '?'));
-        $products = Db::all("SELECT id, name, price_gr, stock, is_visible FROM products
-            WHERE id IN ($placeholders) ORDER BY name", array_keys($items));
+        $products = Db::all("SELECT id, name, price_gr, stock, is_visible FROM products WHERE id IN ($placeholders) ORDER BY name", array_keys($items));
         $lines = [];
         foreach ($products as $product) {
             $product['quantity'] = $items[$product['id']];

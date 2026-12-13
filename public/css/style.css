@@ -161,7 +161,7 @@ input[type="file"] { padding: 0.4rem; background: var(--card); }
 .error-page h1 { font-style: italic; }
 
 /* Katalog i karty produktów */
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 1.4rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr)); gap: 1.4rem; }
 .card { background: var(--card); border: 1px solid var(--ash-light); border-radius: var(--radius); padding: 0.8rem 0.8rem 1rem; }
 .card a { color: var(--ink); text-decoration: none; }
 .card a:hover h3 { text-decoration: underline; }
@@ -181,9 +181,9 @@ input[type="file"] { padding: 0.4rem; background: var(--card); }
 .product h1 { margin-top: 0.2rem; }
 
 /* Tabele (koszyk, zamówienia, panel) */
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; margin-bottom: 1.2rem; }
 table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--ash-light); }
-th, td { padding: 0.6rem 0.8rem; text-align: left; border-bottom: 1px solid var(--ash-light); vertical-align: middle; }
+th, td { padding: 0.6rem 0.8rem; text-align: left; border-bottom: 1px solid var(--ash-light); vertical-align: middle; white-space: nowrap; }
 th { font-family: var(--serif); background: var(--paper-deep); }
 td form { margin: 0; }
 
