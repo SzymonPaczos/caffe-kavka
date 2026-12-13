@@ -43,6 +43,7 @@ mail_text() {
     [ -n "$id" ] && curl -s "$MAIL/api/v1/message/$id"
 }
 stock() { sql "SELECT stock FROM products WHERE id = $1"; }
+sid() { grep kavka_sesja "$TMP/$1" | awk '{print $7}'; }
 
 section "1. Składnia PHP (php -l w kontenerze)"
 echo "  $(docker compose exec -T app php -r 'echo "PHP ", PHP_VERSION;')"
@@ -213,6 +214,17 @@ contains "...i dla nieistniejącego e-maila" "$TMP/page.html" "Nieprawidłowy e-
 expect "piąta błędna próba zakłada blokadę" "$(sql "SELECT locked_until > NOW() FROM users WHERE email = '$LOCK'")" "1"
 R=$(login lock "$LOCK" "dobre-haslo-1")
 expect "zablokowane konto nie loguje się nawet dobrym hasłem" "${R%% *}" "200"
+
+section "8b. Sesja: nowy identyfikator po zalogowaniu, wygaśnięcie po 30 minutach"
+page stara /logowanie >/dev/null
+BEFORE=$(sid stara)
+login stara klient@kavka.test klient-kavka-1 >/dev/null
+AFTER=$(sid stara)
+if [ -n "$AFTER" ] && [ "$BEFORE" != "$AFTER" ]; then ok "po zalogowaniu sesja ma nowy identyfikator"; else bad "identyfikator sesji bez zmian"; fi
+# Cofamy zegar ostatniej aktywności w pliku sesji, zamiast czekać pół godziny.
+docker compose exec -T app sed -i 's/last_activity|i:[0-9]*;/last_activity|i:1000;/' "/tmp/sess_$AFTER"
+R=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -b "$TMP/stara" -c "$TMP/stara" "$BASE/konto")
+expect "po 30 minutach bezczynności konto wymaga ponownego logowania" "$R" "303 $BASE/logowanie"
 
 section "9. Nagłówki bezpieczeństwa"
 curl -sI "$BASE/" > "$TMP/headers.txt"
