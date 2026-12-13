@@ -1,0 +1,17 @@
+# Bez listowania katalogów i bez zgadywania plików przez Apache (MultiViews).
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+
+# Przyjazne adresy: /katalog obsługuje katalog.php, /panel/zamowienia obsługuje panel/zamowienia.php.
+# Reguła działa tylko wtedy, gdy taki plik .php naprawdę istnieje.
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME}.php -f
+RewriteRule ^(.+)$ $1.php [L]
+
+# Własne strony błędów także dla adresów, których PHP nie obsługuje.
+ErrorDocument 403 /403.php
+ErrorDocument 404 /404.php
+
+# Dla plików statycznych (CSS, obrazy, uploads); strony PHP dostają pełny zestaw nagłówków z src/bootstrap.php.
+Header set X-Content-Type-Options "nosniff"

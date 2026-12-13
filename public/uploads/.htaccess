@@ -1,0 +1,8 @@
+# Katalog na zdjęcia produktów z panelu. Tu nic nie może się wykonać ani wylistować:
+# serwer wydaje wyłącznie pliki .jpg, .png i .webp, każdy inny plik dostaje 403.
+Options -Indexes -ExecCGI
+Require all denied
+<FilesMatch "^[a-f0-9]{32}\.(jpg|png|webp)$">
+    Require all granted
+</FilesMatch>
+Header set Content-Security-Policy "default-src 'none'"

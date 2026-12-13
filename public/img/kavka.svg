@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Kawka">
+  <!-- Kawka (Corvus monedula): czarna sylwetka, popielaty kark, jasne oko. Rysunek własny. -->
+  <circle cx="60" cy="60" r="58" fill="#f3ecdf"/>
+  <!-- gałąź -->
+  <path d="M14 96 Q60 90 108 98" fill="none" stroke="#6b5a48" stroke-width="4" stroke-linecap="round"/>
+  <!-- ogon -->
+  <path d="M30 74 L10 100 L22 102 L40 82 Z" fill="#1d1c1a"/>
+  <!-- tułów -->
+  <path d="M28 78 C24 58 40 44 60 44 C74 44 82 54 80 66 C78 80 64 90 48 90 C38 90 30 86 28 78 Z" fill="#1d1c1a"/>
+  <!-- skrzydło -->
+  <path d="M34 76 C40 62 56 56 72 60 C62 66 50 74 34 76 Z" fill="#2e2c29"/>
+  <!-- nogi -->
+  <path d="M52 89 L50 97 M60 88 L61 97" stroke="#1d1c1a" stroke-width="3" stroke-linecap="round"/>
+  <!-- głowa -->
+  <circle cx="76" cy="38" r="15" fill="#1d1c1a"/>
+  <!-- popielaty kark i policzek -->
+  <path d="M63 31 C60 42 64 52 74 55 C80 56 84 53 86 49 C78 50 70 46 68 38 C67 35 66 32 63 31 Z" fill="#9ca2a6"/>
+  <!-- dziób -->
+  <path d="M89 33 L101 38 L89 42 Z" fill="#1d1c1a"/>
+  <!-- jasne oko -->
+  <circle cx="81" cy="35" r="4.2" fill="#eef3f4"/>
+  <circle cx="81.8" cy="35" r="1.8" fill="#1d1c1a"/>
+</svg>
