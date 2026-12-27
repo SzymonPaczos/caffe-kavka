@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $sent = Mailer::send($order['email'], "Zamówienie nr $id: $newStatus", "Twoje zamówienie nr $id ma nowy status: $newStatus.\n"
         . 'Szczegóły: ' . CONFIG['base_url'] . "/zamowienie?id=$id");
-    redirect("/panel/zamowienie?id=$id", "Status zmieniony na „{$newStatus}”." . ($sent ? ' Klient dostał maila.' : ' Nie udało się wysłać maila do klienta.'));
+    redirect("/panel/zamowienie?id=$id", "Status zmieniony na „{$newStatus}”." . ($sent ? ' Wysłano powiadomienie do klienta.' : ' Nie udało się wysłać maila do klienta.'));
 }
 
 $title = 'Panel: zamówienie nr ' . $id;
@@ -51,6 +51,6 @@ require ROOT . '/templates/header.php';
     <?= select('Nowy status', 'status', array_combine($allowed, $allowed), '') ?>
     <button>Zmień status</button>
   </form>
-  <p class="muted">Anulować można tylko zamówienie jeszcze niewysłane; towar wraca wtedy na stan. Klient dostaje maila o każdej zmianie.</p>
+  <p class="muted">Anulować można tylko zamówienie jeszcze niewysłane; towar wraca wtedy na stan. Po każdej zmianie wysyłamy klientowi powiadomienie.</p>
 <?php endif ?>
 <?php require ROOT . '/templates/footer.php';

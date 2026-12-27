@@ -86,8 +86,9 @@ Panel sprzedawcy (sprzedawca i admin):
   Zapis edycji ma w `UPDATE` warunek na stan z chwili otwarcia formularza (ukryte pole), więc nie nadpisze
   sprzedaży z międzyczasu; przy odrzuconym zapisie nowe zdjęcie jest usuwane.
 - `public/panel/zamowienia.php`: lista zamówień wszystkich klientów z filtrem statusu (biała lista).
-- `public/panel/zamowienie.php`: szczegóły zamówienia i zmiana statusu w transakcji; anulowanie zwraca towar na stan,
-  statusy „zrealizowane” i „anulowane” są końcowe, klient dostaje mail o zmianie.
+- `public/panel/zamowienie.php`: szczegóły zamówienia i zmiana statusu w transakcji. Dozwolone przejścia są w stałej
+  `ORDER_NEXT` (`src/helpers.php`): status idzie tylko do przodu, anulować można tylko przed wysłaniem, a anulowanie
+  zwraca towar na stan; „zrealizowane” i „anulowane” są końcowe. Po zmianie wysyła klientowi powiadomienie mailem.
 
 Panel administratora (tylko admin):
 
