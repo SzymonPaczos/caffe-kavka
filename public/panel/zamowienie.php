@@ -7,12 +7,15 @@ Auth::requireRole('sprzedawca', 'admin');
 $order = find_or_404('SELECT o.*, u.email FROM orders o JOIN users u ON u.id = o.user_id WHERE o.id = ?', [to_int(get('id')) ?? 0]);
 $id = $order['id'];
 $items = Db::all('SELECT product_id, product_name, unit_price_gr, quantity FROM order_items WHERE order_id = ?', [$id]);
+// Statusy, na które można przejść z bieżącego (ORDER_NEXT w src/helpers.php). Ta sama lista trafia do formularza.
+$allowed = ORDER_NEXT[$order['status']];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $newStatus = post('status');
-    // "zrealizowane" i "anulowane" są końcowe; nowy status tylko z białej listy.
-    if (in_array($order['status'], FINAL_STATUSES, true) || !in_array($newStatus, ORDER_STATUSES, true)) {
-        redirect("/panel/zamowienie?id=$id", 'Tego zamówienia nie można już zmienić albo wybrano nieznany status.', 'error');
+    // Sprawdzamy na serwerze, nie tylko w liście wyboru: np. wysłanego zamówienia nie da się anulować
+    // (regulamin, pkt 5), a status nie wraca do wcześniejszego etapu.
+    if (!in_array($newStatus, $allowed, true)) {
+        redirect("/panel/zamowienie?id=$id", 'Takiej zmiany statusu nie można wykonać.', 'error');
     }
     $pdo = Db::pdo();
     $pdo->beginTransaction();
@@ -40,14 +43,14 @@ require ROOT . '/templates/header.php';
 <h1>Zamówienie nr <?= e($id) ?></h1>
 <p>Klient: <?= e($order['email']) ?></p>
 <?php require ROOT . '/templates/order-details.php' ?>
-<?php if (in_array($order['status'], FINAL_STATUSES, true)): ?>
+<?php if ($allowed === []): ?>
   <p class="muted">Status „<?= e($order['status']) ?>” jest końcowy, nie można go już zmienić.</p>
 <?php else: ?>
   <form method="post" class="inline-form">
     <?= csrf_field() ?>
-    <?= select('Nowy status', 'status', array_combine(ORDER_STATUSES, ORDER_STATUSES), $order['status']) ?>
+    <?= select('Nowy status', 'status', array_combine($allowed, $allowed), '') ?>
     <button>Zmień status</button>
   </form>
-  <p class="muted">Anulowanie zwraca towar na stan magazynu. Klient dostaje maila o każdej zmianie.</p>
+  <p class="muted">Anulować można tylko zamówienie jeszcze niewysłane; towar wraca wtedy na stan. Klient dostaje maila o każdej zmianie.</p>
 <?php endif ?>
 <?php require ROOT . '/templates/footer.php';

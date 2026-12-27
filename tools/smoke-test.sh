@@ -115,18 +115,28 @@ sql "UPDATE products SET stock = $((S2 - 2)) WHERE id = 2"
 section "4. Sprzedawca: status zamówienia, mail, anulowanie"
 login sprzedawca sprzedawca@kavka.test sprzedawca-kavka-1 >/dev/null
 expect "sprzedawca widzi panel zamówień" "$(page sprzedawca /panel/zamowienia)" "200"
-R=$(post sprzedawca "/panel/zamowienie?id=$ORDER" --data-urlencode "status=wysłane")
-expect "zmiana statusu na wysłane: 303" "${R%% *}" "303"
+R=$(post sprzedawca "/panel/zamowienie?id=$ORDER" --data-urlencode "status=w realizacji")
+expect "zmiana statusu na w realizacji: 303" "${R%% *}" "303"
 sleep 1
-if mail_text "$EMAIL" | grep -q "ma nowy status: wysłane"; then ok "mail do klienta o zmianie statusu"; else bad "brak maila o zmianie statusu"; fi
+if mail_text "$EMAIL" | grep -q "ma nowy status: w realizacji"; then ok "mail do klienta o zmianie statusu"; else bad "brak maila o zmianie statusu"; fi
 R=$(post sprzedawca "/panel/zamowienie?id=$ORDER" --data-urlencode "status=nieistniejący")
-expect "status spoza białej listy odrzucony" "$(sql "SELECT status FROM orders WHERE id = $ORDER")" "wysłane"
+expect "status spoza białej listy odrzucony" "$(sql "SELECT status FROM orders WHERE id = $ORDER")" "w realizacji"
+post sprzedawca "/panel/zamowienie?id=$ORDER" --data-urlencode "status=przyjęte" >/dev/null
+expect "status nie wraca do wcześniejszego etapu" "$(sql "SELECT status FROM orders WHERE id = $ORDER")" "w realizacji"
+page sprzedawca "/panel/zamowienie?id=$ORDER" >/dev/null
+lacks "...i lista wyboru go nie proponuje" "$TMP/page.html" 'option value="przyjęte"'
 post sprzedawca "/panel/zamowienie?id=$ORDER" --data-urlencode "status=anulowane" >/dev/null
-expect "anulowanie zwraca towar na stan" "$(stock 2)" "$S2"
+expect "anulowanie przed wysłaniem zwraca towar na stan" "$(stock 2)" "$S2"
 post sprzedawca "/panel/zamowienie?id=$ORDER" --data-urlencode "status=przyjęte" >/dev/null
 expect "status anulowane jest końcowy" "$(sql "SELECT status FROM orders WHERE id = $ORDER")" "anulowane"
 post sprzedawca "/panel/zamowienie?id=$ORDER" --data-urlencode "status=anulowane" >/dev/null
 expect "ponowne anulowanie nie zwraca towaru drugi raz" "$(stock 2)" "$S2"
+# Zamówienie nr 2 z danych testowych jest wysłane (Przemiana i filtry): anulowanie ma zostać odrzucone.
+S8=$(stock 8)
+S2=$(stock 2)
+R=$(post sprzedawca "/panel/zamowienie?id=2" --data-urlencode "status=anulowane")
+expect "wysłanego zamówienia nie da się anulować" "$(sql "SELECT status FROM orders WHERE id = 2")" "wysłane"
+expect "...i stan magazynu się nie zmienia" "$(stock 2) $(stock 8)" "$S2 $S8"
 
 section "5. Administrator: użytkownicy"
 login admin admin@kavka.test admin-kavka-1 >/dev/null

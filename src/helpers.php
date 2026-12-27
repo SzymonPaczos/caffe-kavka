@@ -4,8 +4,15 @@
 const ROLES = ['klient', 'sprzedawca', 'admin'];
 const PRODUCT_TYPES = ['kawa', 'akcesoria'];
 const ORDER_STATUSES = ['przyjęte', 'w realizacji', 'wysłane', 'zrealizowane', 'anulowane'];
-// Z tych statusów nie ma już wyjścia.
-const FINAL_STATUSES = ['zrealizowane', 'anulowane'];
+// Dozwolone przejścia statusów: tylko do przodu (można przeskoczyć etap), anulowanie tylko przed wysłaniem.
+// Pusta lista oznacza status końcowy.
+const ORDER_NEXT = [
+    'przyjęte' => ['w realizacji', 'wysłane', 'zrealizowane', 'anulowane'],
+    'w realizacji' => ['wysłane', 'zrealizowane', 'anulowane'],
+    'wysłane' => ['zrealizowane'],
+    'zrealizowane' => [],
+    'anulowane' => [],
+];
 const PERSON_FIELDS = ['first_name', 'last_name', 'phone', 'street', 'postal_code', 'city'];
 
 // Jedyna droga danych do HTML: znaki < > " ' & zamieniają się w encje, więc tekst nie stanie się kodem (XSS).
