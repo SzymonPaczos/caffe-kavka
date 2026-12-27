@@ -62,7 +62,8 @@ Konto:
 - `public/aktywacja.php`: strona z linku: GET pokazuje przycisk, POST jednym `UPDATE` aktywuje konto, jeśli skrót tokenu
   się zgadza i nie minęły 24 godziny, i od razu kasuje token.
 - `public/logowanie.php`: formularz logowania, całą logikę robi `Auth::login()`.
-- `public/wyloguj.php`: tylko POST, wywołuje `Auth::logout()`.
+- `public/wyloguj.php`: tylko POST, wywołuje `Auth::logout()`, potem zakłada nową, pustą sesję tylko po to,
+  żeby przeniosła komunikat „Wylogowano.” na stronę główną.
 - `public/konto.php`: dwa formularze: dane i adres (`validate_person`) oraz zmiana hasła z podaniem obecnego.
 
 Zamówienia klienta (zalogowani):

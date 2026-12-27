@@ -7,4 +7,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     error_page(404);
 }
 Auth::logout();
-redirect('/');
+// Stara sesja już nie istnieje, więc komunikat trafia do nowej, pustej sesji z nowym identyfikatorem.
+session_start();
+redirect('/', 'Wylogowano.');
