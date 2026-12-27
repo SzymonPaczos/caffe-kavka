@@ -41,6 +41,8 @@ final class Auth {
         Db::run('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?', [$user['id']]);
         // Nowy identyfikator sesji: identyfikator sprzed logowania (mógł zostać podrzucony) traci ważność.
         session_regenerate_id(true);
+        // To samo z tokenem CSRF: stary nie przechodzi do zalogowanej sesji, csrf_token() wylosuje nowy.
+        unset($_SESSION['csrf']);
         $_SESSION['user_id'] = $user['id'];
         return null;
     }

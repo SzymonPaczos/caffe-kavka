@@ -282,11 +282,14 @@ R=$(login lock "$LOCK" "dobre-haslo-1")
 expect "zablokowane konto nie loguje się nawet dobrym hasłem" "${R%% *}" "200"
 
 section "8b. Sesja: nowy identyfikator po zalogowaniu, wygaśnięcie po 30 minutach"
-page stara /logowanie >/dev/null
+OLD_CSRF=$(token stara /logowanie)
 BEFORE=$(sid stara)
 login stara klient@kavka.test klient-kavka-1 >/dev/null
 AFTER=$(sid stara)
 if [ -n "$AFTER" ] && [ "$BEFORE" != "$AFTER" ]; then ok "po zalogowaniu sesja ma nowy identyfikator"; else bad "identyfikator sesji bez zmian"; fi
+R=$(send stara /koszyk --data-urlencode "csrf=$OLD_CSRF" --data-urlencode "action=remove" --data-urlencode "id=0")
+expect "token CSRF sprzed logowania już nie działa (403)" "${R%% *}" "403"
+expect "zalogowany na stronie logowania przekierowany do konta" "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -b "$TMP/stara" "$BASE/logowanie")" "303 $BASE/konto"
 # Cofamy zegar ostatniej aktywności w pliku sesji, zamiast czekać pół godziny.
 docker compose exec -T app sed -i 's/last_activity|i:[0-9]*;/last_activity|i:1000;/' "/tmp/sess_$AFTER"
 R=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -b "$TMP/stara" -c "$TMP/stara" "$BASE/konto")

@@ -1,6 +1,10 @@
 <?php declare(strict_types=1);
-// Logowanie. Dostęp: goście. Blokada po 5 błędach i sprawdzanie hasła są w src/Auth.php.
+// Logowanie. Dostęp: goście (zalogowany idzie na /konto). Blokada po 5 błędach i sprawdzanie hasła są w src/Auth.php.
 require __DIR__ . '/../src/bootstrap.php';
+
+if (Auth::user() !== null) {
+    redirect('/konto');
+}
 
 $form = ['email' => ''];
 $error = null;

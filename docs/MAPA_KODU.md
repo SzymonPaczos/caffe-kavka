@@ -28,7 +28,8 @@ Każdy plik PHP w jednym, dwóch zdaniach: co robi i z czego korzysta. Kolejnoś
   wiersze spełniające `WHERE`, nawet gdy `UPDATE` niczego nie zmienił) i trzema skrótami:
   `run()` wykonuje zapytanie z parametrami `?`, `one()` zwraca jeden wiersz albo null, `all()` wszystkie wiersze.
 - `src/Auth.php`: klasa `Auth`: `user()` czyta zalogowanego użytkownika z bazy po id z sesji, `login()` sprawdza hasło,
-  blokadę po 5 błędach i aktywność konta, `logout()` niszczy sesję, `requireRole()` pilnuje dostępu na początku strony.
+  blokadę po 5 błędach i aktywność konta, a po udanym logowaniu zmienia identyfikator sesji i token CSRF,
+  `logout()` niszczy sesję, `requireRole()` pilnuje dostępu na początku strony.
 - `src/Cart.php`: klasa `Cart`: koszyk w sesji jako tablica `[id produktu => ilość]`; `lines()` dociąga z bazy
   nazwy, ceny i stany widocznych produktów, a produkt usunięty albo ukryty wyrzuca z sesji z komunikatem dla klienta;
   `total()` liczy sumę w groszach.
@@ -63,7 +64,7 @@ Konto:
   i mail z linkiem aktywacyjnym (`Mailer`).
 - `public/aktywacja.php`: strona z linku: GET pokazuje przycisk, POST jednym `UPDATE` aktywuje konto, jeśli skrót tokenu
   się zgadza i nie minęły 24 godziny, i od razu kasuje token.
-- `public/logowanie.php`: formularz logowania, całą logikę robi `Auth::login()`.
+- `public/logowanie.php`: formularz logowania, całą logikę robi `Auth::login()`. Zalogowanego przekierowuje na `/konto`.
 - `public/wyloguj.php`: tylko POST, wywołuje `Auth::logout()`, potem zakłada nową, pustą sesję tylko po to,
   żeby przeniosła komunikat „Wylogowano.” na stronę główną.
 - `public/konto.php`: dwa formularze: dane i adres (`validate_person`) oraz zmiana hasła z podaniem obecnego.
