@@ -21,7 +21,8 @@ Każdy plik PHP w jednym, dwóch zdaniach: co robi i z czego korzysta. Kolejnoś
   (lokalnie na ekran, produkcyjnie do logu i strona 500), nagłówki bezpieczeństwa, sesję z wygaśnięciem
   po 30 minutach i odrzuca każdy POST bez poprawnego tokenu CSRF.
 - `src/helpers.php`: zwykłe funkcje używane wszędzie: `e()` (bezpieczne wypisywanie), `price()` i `parse_price()`
-  (grosze), `post()`, `get()`, `to_int()`, `redirect()` z komunikatem, `flash()`, token CSRF, `error_page()`,
+  (grosze), `post()`, `get()`, `form_values()` (kilka pól naraz; telefon od razu oczyszcza do postaci +48600100200),
+  `to_int()`, `redirect()` z komunikatem, `flash()`, token CSRF, `error_page()`,
   `find_or_404()`, generatory pól formularza `field()` i `select()` oraz walidacja `validate_person()` i `password_error()`.
   Na górze stałe: role, rodzaje produktów, statusy zamówień.
 - `src/Db.php`: klasa `Db` z jednym połączeniem PDO (wyjątki, prawdziwe zapytania przygotowane, `rowCount()` liczy

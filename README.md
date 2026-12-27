@@ -89,7 +89,7 @@ Linie kodu w plikach `.php` poza `lib/` (bez pustych i bez samych komentarzy):
 find . -name '*.php' -not -path './lib/*' -print0 | xargs -0 cat | grep -cvE '^\s*($|//|#|/\*|\*)'
 ```
 
-Wynik: **1120** (z lokalnym `config/config.php`).
+Wynik: **1121** (z lokalnym `config/config.php`), sufit sprawdzany w teście dymnym: **1122**.
 
 ## Na hosting (alwaysdata)
 

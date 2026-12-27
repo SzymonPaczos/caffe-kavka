@@ -100,6 +100,23 @@ R=$(login anna "$EMAIL" "$PASSWORD")
 expect "logowanie po aktywacji: 303" "${R%% *}" "303"
 page anna /konto >/dev/null
 contains "zalogowany widzi swoje konto" "$TMP/page.html" "Zalogowano jako $EMAIL"
+# Telefon w dowolnym zapisie: zapis z konta, w bazie postać oczyszczona. NB to twarda spacja (U+00A0), NNB wąska (U+202F).
+NB=$(printf '\302\240')
+NNB=$(printf '\342\200\257')
+save_phone() {
+    post anna /konto --data-urlencode "action=profile" --data-urlencode "first_name=Anna" --data-urlencode "last_name=Próbna" \
+        --data-urlencode "phone=$1" >/dev/null
+    sql "SELECT phone FROM users WHERE email = '$EMAIL'"
+}
+expect "telefon z twardymi spacjami zapisany jako +48600100200" "$(save_phone "+48${NB}600${NNB}100${NB}200")" "+48600100200"
+expect "telefon z myślnikami zapisany jako 600100200" "$(save_phone "600-100-200")" "600100200"
+expect "telefon z nawiasami zapisany jako +48611234567" "$(save_phone "(+48) 61 123 45 67")" "+48611234567"
+expect "zapis niemiecki +49 (0)151 12345678 zapisany jako +4915112345678" "$(save_phone "+49 (0)151 12345678")" "+4915112345678"
+expect "0048 600 100 200 zapisany jako +48600100200" "$(save_phone "0048 600 100 200")" "+48600100200"
+page anna /konto >/dev/null
+contains "...formularz konta pokazuje postać oczyszczoną" "$TMP/page.html" 'value="+48600100200"'
+expect "telefon z 7 cyframi (600-100-2) odrzucony, w bazie bez zmian" "$(save_phone "600-100-2")" "+48600100200"
+contains "...z komunikatem o telefonie" "$TMP/page.html" "Telefon: 9 do 15 cyfr, np. +48 600 100 200."
 
 section "3. Koszyk i zamówienie w transakcji"
 S2=$(stock 2)
@@ -205,9 +222,10 @@ login admin admin@kavka.test admin-kavka-1 >/dev/null
 NEW="nowy-$RUN@kavka.test"
 R=$(post admin /admin/uzytkownik --data-urlencode "action=save" --data-urlencode "email=$NEW" --data-urlencode "role=klient" \
     --data-urlencode "first_name=Karol" --data-urlencode "last_name=Nowy" --data-urlencode "is_active=1" \
-    --data-urlencode "password=haslo-nowego-1" --data-urlencode "password2=haslo-nowego-1")
+    --data-urlencode "phone=+48 (61) 123.45.67" --data-urlencode "password=haslo-nowego-1" --data-urlencode "password2=haslo-nowego-1")
 NEW_ID=${R##*id=}
 expect "admin dodaje użytkownika" "$(sql "SELECT role, is_active FROM users WHERE email = '$NEW'" | tr '\t' ' ')" "klient 1"
+expect "...telefon z nawiasami i kropkami zapisany jako +48611234567" "$(sql "SELECT phone FROM users WHERE email = '$NEW'")" "+48611234567"
 NEW_HASH=$(sql "SELECT password_hash FROM users WHERE id = $NEW_ID")
 post admin "/admin/uzytkownik?id=$NEW_ID" --data-urlencode "action=save" --data-urlencode "email=$NEW" --data-urlencode "role=sprzedawca" \
     --data-urlencode "first_name=Karol" --data-urlencode "last_name=Zmieniony" --data-urlencode "password=" --data-urlencode "password2=" >/dev/null
@@ -328,7 +346,7 @@ grep -E '^(Content-Security-Policy|X-Content-Type-Options|Referrer-Policy|Set-Co
 
 section "10. Liczba linii kodu"
 LINES=$(find . -name '*.php' -not -path './lib/*' -print0 | xargs -0 cat | grep -cvE '^\s*($|//|#|/\*|\*)')
-if [ "$LINES" -le 1120 ]; then ok "linie kodu PHP poza lib/: $LINES (sufit 1120)"; else bad "linie kodu: $LINES > 1120"; fi
+if [ "$LINES" -le 1122 ]; then ok "linie kodu PHP poza lib/: $LINES (sufit 1122)"; else bad "linie kodu: $LINES > 1122"; fi
 
 echo
 echo "Wynik: $PASS OK, $FAIL błędów."

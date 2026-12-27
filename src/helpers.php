@@ -44,11 +44,14 @@ function get(string $name): string {
     return is_string($_GET[$name] ?? null) ? trim($_GET[$name]) : '';
 }
 
-// Kilka pól z POST naraz, np. do walidacji i ponownego wypełnienia formularza.
+// Kilka pól z POST naraz, np. do walidacji i ponownego wypełnienia formularza. Telefon wychodzi stąd już oczyszczony.
 function form_values(array $names): array {
     $values = [];
     foreach ($names as $name) {
-        $values[$name] = post($name);
+        $value = post($name);
+        // Telefon sprowadzamy do postaci +48600100200, bo numery wklejane z telefonu mają twarde spacje, myślniki i nawiasy.
+        // Kolejno: usuwamy niemieckie (0), potem wszystko poza cyframi i plusem, na koniec 00 na początku zamieniamy na plus.
+        $values[$name] = $name === 'phone' ? preg_replace(['/\(0\)/', '/[^0-9+]/', '/^00/'], ['', '', '+'], $value) : $value;
     }
     return $values;
 }
@@ -138,8 +141,8 @@ function validate_person(array $data, bool $addressRequired): array {
     $rules = [
         'first_name' => [$nameRegex, 'Imię: same litery, od 2 do 60 znaków.', true],
         'last_name' => [$nameRegex, 'Nazwisko: same litery, od 2 do 60 znaków.', true],
-        // telefon: 9 do 15 cyfr, opcjonalny plus na początku, pojedyncze spacje między cyframi, razem do 20 znaków (kolumna w bazie)
-        'phone' => ['/^(?=.{9,20}$)\+?[0-9](?: ?[0-9]){8,14}$/u', 'Telefon: 9 do 15 cyfr, np. 600 100 200.', false],
+        // telefon oczyszczony już w form_values(): 9 do 15 cyfr, opcjonalny plus na początku (najwyżej 16 znaków)
+        'phone' => ['/^\+?[0-9]{9,15}$/', 'Telefon: 9 do 15 cyfr, np. +48 600 100 200.', false],
         'street' => ['/^[\p{L}0-9 .,\/\'-]{3,120}$/u', 'Ulica i numer: od 3 do 120 znaków.', $addressRequired],
         'postal_code' => ['/^[0-9]{2}-[0-9]{3}$/u', 'Kod pocztowy w formacie 00-000.', $addressRequired],
         'city' => ['/^\p{L}[\p{L} -]{1,79}$/u', 'Miasto: same litery, od 2 do 80 znaków.', $addressRequired],
