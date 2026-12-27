@@ -200,4 +200,27 @@ td form { margin: 0; }
   .site-header { padding: 0.8rem 1rem; }
   .brand { font-size: 1.35rem; }
   .text-link { display: inline-block; margin: 0.8rem 0 0; }
+
+  /* Koszyk i listy zamówień: każdy wiersz jako karta, bez przewijania w bok. Tabele rozpoznaję po zawartości
+     (pole ilości w koszyku, linki do zamówień), więc HTML zostaje bez zmian. Nagłówek kolumn znika. */
+  table:has(input[name="qty"], a[href*="zamowienie?id="]),
+  table:has(input[name="qty"], a[href*="zamowienie?id="]) :is(tbody, th, td) { display: block; }
+  table:has(input[name="qty"], a[href*="zamowienie?id="]) { border: 0; background: none; }
+  table:has(input[name="qty"], a[href*="zamowienie?id="]) tr {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1.2rem;
+    margin-bottom: 0.6rem; padding: 0.7rem 0.9rem;
+    background: var(--card); border: 1px solid var(--ash-light); border-radius: var(--radius);
+  }
+  table:has(input[name="qty"], a[href*="zamowienie?id="]) tr:first-child,
+  table:has(input[name="qty"], a[href*="zamowienie?id="]) :is(th, td):empty { display: none; }
+  table:has(input[name="qty"], a[href*="zamowienie?id="]) :is(th, td) { padding: 0; border: 0; background: none; white-space: normal; overflow-wrap: anywhere; }
+  table:has(input[name="qty"], a[href*="zamowienie?id="]) td:first-child { flex-basis: 100%; font-family: var(--serif); font-weight: 600; }
+  table:has(input[name="qty"], a[href*="zamowienie?id="]) td:last-child { margin-left: auto; }
+
+  /* Koszyk: nazwa na całą szerokość, pod nią ceny po lewej, a ilość i „Usuń” jedno pod drugim po prawej. */
+  table:has(input[name="qty"]) tr { display: grid; grid-template-columns: 1fr auto; }
+  table:has(input[name="qty"]) td:first-child { grid-column: 1 / -1; }
+  table:has(input[name="qty"]) td:has(form) { justify-self: end; }
+  table:has(input[name="qty"]) td:nth-child(2)::before { content: "Cena "; color: var(--ink-soft); }
+  table:has(input[name="qty"]) td:nth-child(4)::before { content: "Razem "; color: var(--ink-soft); }
 }
