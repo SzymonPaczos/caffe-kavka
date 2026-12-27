@@ -22,8 +22,8 @@ docker compose up -d --build
 - sklep: <http://127.0.0.1:8080>
 - poczta testowa (Mailpit, tu trafiają wszystkie maile, np. link aktywacyjny): <http://127.0.0.1:8025>
 
-Przy pierwszym starcie baza wczytuje `db/schema.sql` i `db/seed.sql`. Kod jest podpięty do kontenera,
-więc zmiany w plikach widać od razu po odświeżeniu strony.
+Przy pierwszym starcie baza wczytuje `db/schema.sql`, `db/seed-produkty.sql` i `db/seed-konta-testowe.sql`.
+Kod jest podpięty do kontenera, więc zmiany w plikach widać od razu po odświeżeniu strony.
 
 - zatrzymanie: `docker compose down`
 - baza od nowa (kasuje wszystkie dane): `docker compose down -v`, potem `docker compose up -d`

@@ -102,5 +102,6 @@ Panel administratora (tylko admin):
 
 - `public/.htaccess`: adresy bez `.php`, strony błędów, `nosniff` dla plików statycznych.
 - `public/uploads/.htaccess`: w katalogu zdjęć serwer wydaje tylko pliki `.jpg`, `.png`, `.webp` o losowej nazwie.
-- `db/schema.sql`, `db/seed.sql`: tabele z kluczami obcymi i indeksami oraz fikcyjne dane testowe.
+- `db/schema.sql`: tabele z kluczami obcymi i indeksami. `db/seed-produkty.sql`: fikcyjne produkty (można je wgrać
+  na serwer). `db/seed-konta-testowe.sql`: konta i zamówienia testowe, tylko lokalnie.
 - `tools/smoke-test.sh`: test całego sklepu curlem (rejestracja, zamówienia, panele, zabezpieczenia).
