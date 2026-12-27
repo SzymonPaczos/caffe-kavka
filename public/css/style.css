@@ -141,7 +141,7 @@ input[type="file"] { padding: 0.4rem; background: var(--card); }
 /* Strona główna */
 .hero { display: grid; grid-template-columns: auto 1fr; gap: 2.5rem; align-items: center; padding: 1rem 0 2rem; }
 .hero h1 { font-size: clamp(2.4rem, 6vw, 3.6rem); margin: 0 0 0.6rem; }
-.eyebrow { margin: 0; text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.8rem; color: var(--ash); font-weight: 700; }
+.eyebrow { margin: 0; text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.8rem; color: var(--ink-soft); font-weight: 700; }
 .lead { font-size: 1.15rem; color: var(--ink-soft); max-width: 40rem; }
 .text-link { margin-left: 1rem; }
 
@@ -164,7 +164,8 @@ input[type="file"] { padding: 0.4rem; background: var(--card); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr)); gap: 1.4rem; }
 .card { background: var(--card); border: 1px solid var(--ash-light); border-radius: var(--radius); padding: 0.8rem 0.8rem 1rem; }
 .card a { color: var(--ink); text-decoration: none; }
-.card a:hover h3 { text-decoration: underline; }
+.card h2 { font-size: 1.15rem; margin: 0.6rem 0 0.2rem; }
+.card a:hover h2 { text-decoration: underline; }
 .card img, .product img, .preview { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--paper-deep); border-radius: calc(var(--radius) - 2px); }
 .card p { margin: 0.2rem 0; }
 .muted { color: var(--ink-soft); font-size: 0.92rem; }
