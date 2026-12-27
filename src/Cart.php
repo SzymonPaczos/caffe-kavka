@@ -26,6 +26,7 @@ final class Cart {
     }
 
     // Pozycje koszyka z aktualną nazwą, ceną i stanem z bazy oraz wartością pozycji.
+    // Produkt usunięty albo ukryty po dodaniu do koszyka znika z sesji, a klient dostaje komunikat.
     public static function lines(): array {
         $items = self::items();
         if ($items === []) {
@@ -33,7 +34,12 @@ final class Cart {
         }
         // Tyle znaków ? ile produktów, np. "?,?,?"; same wartości idą osobno jako parametry.
         $placeholders = implode(',', array_fill(0, count($items), '?'));
-        $products = Db::all("SELECT id, name, price_gr, stock, is_visible FROM products WHERE id IN ($placeholders) ORDER BY name", array_keys($items));
+        $products = Db::all("SELECT id, name, price_gr, stock FROM products WHERE id IN ($placeholders) AND is_visible = 1 ORDER BY name", array_keys($items));
+        // W koszyku zostają tylko produkty, które baza zwróciła; dzięki temu count() liczy to samo co lines().
+        $_SESSION['cart'] = array_intersect_key($items, array_flip(array_column($products, 'id')));
+        if (count($_SESSION['cart']) < count($items)) {
+            flash('Nie wszystkie produkty z koszyka są jeszcze dostępne. Niedostępne usunęliśmy z koszyka, sprawdź go przed zamówieniem.', 'error');
+        }
         $lines = [];
         foreach ($products as $product) {
             $product['quantity'] = $items[$product['id']];

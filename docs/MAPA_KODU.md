@@ -29,7 +29,8 @@ Każdy plik PHP w jednym, dwóch zdaniach: co robi i z czego korzysta. Kolejnoś
 - `src/Auth.php`: klasa `Auth`: `user()` czyta zalogowanego użytkownika z bazy po id z sesji, `login()` sprawdza hasło,
   blokadę po 5 błędach i aktywność konta, `logout()` niszczy sesję, `requireRole()` pilnuje dostępu na początku strony.
 - `src/Cart.php`: klasa `Cart`: koszyk w sesji jako tablica `[id produktu => ilość]`; `lines()` dociąga z bazy
-  nazwy, ceny i stany, `total()` liczy sumę w groszach.
+  nazwy, ceny i stany widocznych produktów, a produkt usunięty albo ukryty wyrzuca z sesji z komunikatem dla klienta;
+  `total()` liczy sumę w groszach.
 - `src/Mailer.php`: klasa `Mailer` z jedną metodą `send()`, która wysyła mail tekstowy przez SMTP biblioteką PHPMailer
   (lokalnie do Mailpita). Błąd wysyłki zapisuje w logu i zwraca false.
 

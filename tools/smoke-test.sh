@@ -129,6 +129,15 @@ sql "UPDATE products SET price_gr = price_gr - 100 WHERE id = 4"
 expect "zmiana ceny po podsumowaniu: formularz wraca (200) bez zapisu" "${R%% *}" "200"
 contains "...z komunikatem o zmianie" "$TMP/page.html" "Ceny lub koszyk zmieniły się, sprawdź podsumowanie."
 expect "...i liczba zamówień bez zmian" "$(sql "SELECT COUNT(*) FROM orders")" "$ORDERS_BEFORE"
+open_order
+sql "UPDATE products SET is_visible = 0 WHERE id = 4"   # sprzedawca ukrył produkt, który leży w koszyku
+R=$(send_order)
+expect "ukryty produkt w koszyku: zamówienie niezłożone, formularz wraca (200)" "${R%% *}" "200"
+contains "...z komunikatem, że produkt nie jest już dostępny" "$TMP/page.html" "Nie wszystkie produkty z koszyka są jeszcze dostępne."
+lacks "...a produktu nie ma już w podsumowaniu" "$TMP/page.html" "Ameryka:"
+expect "...i liczba zamówień bez zmian" "$(sql "SELECT COUNT(*) FROM orders")" "$ORDERS_BEFORE"
+contains "licznik koszyka liczy tylko dostępne produkty" "$TMP/page.html" "Koszyk (1)"
+sql "UPDATE products SET is_visible = 1 WHERE id = 4"
 
 section "4. Sprzedawca: status zamówienia, mail, anulowanie"
 login sprzedawca sprzedawca@kavka.test sprzedawca-kavka-1 >/dev/null

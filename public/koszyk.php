@@ -36,7 +36,7 @@ require ROOT . '/templates/header.php';
     <?php foreach ($lines as $line): ?>
       <tr>
         <td><a href="/produkt?id=<?= e($line['id']) ?>"><?= e($line['name']) ?></a>
-          <?php if (!$line['is_visible'] || $line['stock'] < $line['quantity']): ?><span class="badge">brak tylu sztuk</span><?php endif ?></td>
+          <?php if ($line['stock'] < $line['quantity']): ?><span class="badge">brak tylu sztuk</span><?php endif ?></td>
         <td><?= price($line['price_gr']) ?></td>
         <td><form method="post" class="inline-form"><?= csrf_field() ?><input type="hidden" name="id" value="<?= e($line['id']) ?>">
             <input type="number" name="qty" value="<?= e($line['quantity']) ?>" min="1" max="<?= e(Cart::MAX_QTY) ?>" aria-label="Ilość">
