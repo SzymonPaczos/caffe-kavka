@@ -73,9 +73,14 @@ R=$(post anna /rejestracja --data-urlencode "email=$EMAIL" --data-urlencode "fir
     --data-urlencode "password=$PASSWORD" --data-urlencode "password2=$PASSWORD")
 expect "rejestracja kończy się przekierowaniem 303 do logowania" "$R" "303 $BASE/logowanie"
 R=$(post anna /rejestracja --data-urlencode "email=zly-adres" --data-urlencode "first_name=A1" --data-urlencode "last_name=X" \
-    --data-urlencode "postal_code=12345" --data-urlencode "password=krotkie" --data-urlencode "password2=inne")
+    --data-urlencode "phone=123 456 7" --data-urlencode "postal_code=12345" --data-urlencode "password=krotkie" --data-urlencode "password2=inne")
 expect "błędny formularz rejestracji wraca z kodem 200 (bez zapisu)" "${R%% *}" "200"
 contains "walidacja: kod pocztowy w formacie 00-000" "$TMP/page.html" "Kod pocztowy w formacie 00-000"
+contains "walidacja: telefon z 7 cyframi odrzucony" "$TMP/page.html" "Telefon: 9 do 15 cyfr"
+R=$(post anna /rejestracja --data-urlencode "email=nul-$RUN@kavka.test" --data-urlencode "first_name=Anna" --data-urlencode "last_name=Próbna" \
+    --data "password=haslo-z-nul%00-1" --data "password2=haslo-z-nul%00-1")
+expect "hasło ze znakiem NUL: formularz wraca (200), a nie błąd serwera" "${R%% *}" "200"
+contains "...z komunikatem o złym haśle" "$TMP/page.html" "Hasło musi mieć co najmniej 10 znaków"
 login anna "$EMAIL" "$PASSWORD" >/dev/null
 contains "nieaktywne konto nie loguje się, komunikat każe sprawdzić pocztę" "$TMP/page.html" "kliknij link z maila aktywacyjnego"
 sleep 1

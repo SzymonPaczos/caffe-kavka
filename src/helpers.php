@@ -138,7 +138,8 @@ function validate_person(array $data, bool $addressRequired): array {
     $rules = [
         'first_name' => [$nameRegex, 'Imię: same litery, od 2 do 60 znaków.', true],
         'last_name' => [$nameRegex, 'Nazwisko: same litery, od 2 do 60 znaków.', true],
-        'phone' => ['/^\+?[0-9][0-9 ]{8,14}$/u', 'Telefon: 9 do 15 cyfr, np. 600 100 200.', false],
+        // telefon: 9 do 15 cyfr, opcjonalny plus na początku, pojedyncze spacje między cyframi, razem do 20 znaków (kolumna w bazie)
+        'phone' => ['/^(?=.{9,20}$)\+?[0-9](?: ?[0-9]){8,14}$/u', 'Telefon: 9 do 15 cyfr, np. 600 100 200.', false],
         'street' => ['/^[\p{L}0-9 .,\/\'-]{3,120}$/u', 'Ulica i numer: od 3 do 120 znaków.', $addressRequired],
         'postal_code' => ['/^[0-9]{2}-[0-9]{3}$/u', 'Kod pocztowy w formacie 00-000.', $addressRequired],
         'city' => ['/^\p{L}[\p{L} -]{1,79}$/u', 'Miasto: same litery, od 2 do 80 znaków.', $addressRequired],
@@ -157,9 +158,10 @@ function validate_person(array $data, bool $addressRequired): array {
     return $errors;
 }
 
-// Hasło: co najmniej 10 znaków i najwyżej 72 bajty (dłuższe bcrypt i tak by uciął), oba pola zgodne.
+// Hasło: co najmniej 10 znaków i najwyżej 72 bajty (dłuższe bcrypt i tak by uciął), bez znaku NUL
+// (password_hash() rzuciłby wtedy ValueError), oba pola zgodne.
 function password_error(string $password, string $repeat): ?string {
-    if (mb_strlen($password) < 10 || strlen($password) > 72) {
+    if (mb_strlen($password) < 10 || strlen($password) > 72 || str_contains($password, "\0")) {
         return 'Hasło musi mieć co najmniej 10 znaków (i najwyżej 72 bajty).';
     }
     if ($password !== $repeat) {
