@@ -223,6 +223,15 @@ expect "admin nie usunie siebie" "$(flash_after admin "/admin/uzytkownik?id=3")"
 post admin "/admin/uzytkownik?id=3" --data-urlencode "action=save" --data-urlencode "email=admin@kavka.test" --data-urlencode "role=klient" \
     --data-urlencode "first_name=Karol" --data-urlencode "last_name=Rossmann" --data-urlencode "is_active=1" >/dev/null
 expect "admin nie zdegraduje siebie" "$(sql "SELECT role FROM users WHERE id = 3")" "admin"
+page admin "/admin/uzytkownik?id=3" >/dev/null
+lacks "edycja własnego konta bez pól hasła" "$TMP/page.html" 'name="password"'
+contains "...tylko z odnośnikiem do strony Konto" "$TMP/page.html" 'href="/konto">Konto</a>, podając obecne'
+ADMIN_HASH=$(sql "SELECT password_hash FROM users WHERE id = 3")
+post admin "/admin/uzytkownik?id=3" --data-urlencode "action=save" --data-urlencode "email=admin@kavka.test" --data-urlencode "role=admin" \
+    --data-urlencode "first_name=Karol" --data-urlencode "last_name=Rossmann" --data-urlencode "is_active=1" \
+    --data-urlencode "password=nowe-haslo-admina" --data-urlencode "password2=nowe-haslo-admina" >/dev/null
+contains "hasło przesłane do własnego konta odrzucone z komunikatem" "$TMP/page.html" "Własne hasło zmienisz na stronie „Konto”"
+expect "...i skrót hasła admina bez zmian" "$(sql "SELECT password_hash FROM users WHERE id = 3")" "$ADMIN_HASH"
 
 section "6. Kontrola dostępu"
 login klient klient@kavka.test klient-kavka-1 >/dev/null

@@ -41,7 +41,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && post('action') === 'save') {
         $errors['role'] = 'Nie możesz odebrać sobie roli administratora ani wyłączyć własnego konta.';
     }
     // Nowe konto musi mieć hasło; przy edycji puste pole znaczy „bez zmiany”.
-    $passwordError = password_error($password, post('password2', false));
+    // Własne hasło admin zmienia na stronie „Konto”, podając obecne, więc tu każde przesłane hasło jest błędem.
+    $passwordError = $isMe ? 'Własne hasło zmienisz na stronie „Konto”, podając obecne.' : password_error($password, post('password2', false));
     if (($id === null || $password !== '') && $passwordError !== null) {
         $errors['password'] = $passwordError;
     }
@@ -83,8 +84,12 @@ require ROOT . '/templates/header.php';
     <?= select('Rola', 'role', array_combine(ROLES, ROLES), $form['role'], $errors) ?>
     <?php require ROOT . '/templates/person-fields.php' ?>
     <label class="check"><input type="checkbox" name="is_active" value="1"<?= $form['is_active'] ? ' checked' : '' ?>> Konto aktywne</label>
-    <?= field($id === null ? 'Hasło (co najmniej 10 znaków)' : 'Nowe hasło (puste = bez zmiany)', 'password', [], $errors, 'password') ?>
-    <?= field('Powtórz hasło', 'password2', [], [], 'password') ?>
+    <?php if ($isMe): ?>
+      <p class="muted">Własne hasło zmienisz na stronie <a href="/konto">Konto</a>, podając obecne.<?= field_error($errors, 'password') ?></p>
+    <?php else: ?>
+      <?= field($id === null ? 'Hasło (co najmniej 10 znaków)' : 'Nowe hasło (puste = bez zmiany)', 'password', [], $errors, 'password') ?>
+      <?= field('Powtórz hasło', 'password2', [], [], 'password') ?>
+    <?php endif ?>
     <button name="action" value="save">Zapisz</button>
   </form>
   <?php if ($id !== null && !$isMe): ?>

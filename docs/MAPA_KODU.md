@@ -93,8 +93,9 @@ Panel administratora (tylko admin):
 
 - `public/admin/uzytkownicy.php`: lista użytkowników.
 - `public/admin/uzytkownik.php`: podgląd, dodanie (z rolą i hasłem), edycja (rola, dane, aktywność, opcjonalnie hasło)
-  i usunięcie użytkownika. Admin nie usunie, nie zdegraduje i nie wyłączy samego siebie; użytkownik z zamówieniami
-  jest tylko dezaktywowany.
+  i usunięcie użytkownika. Skrót hasła trafia do tego samego `INSERT` albo `UPDATE` (`COALESCE` zostawia stare hasło).
+  Admin nie usunie, nie zdegraduje i nie wyłączy samego siebie, a własne hasło zmienia tylko na stronie „Konto”
+  (z podaniem obecnego); użytkownik z zamówieniami jest tylko dezaktywowany.
 
 ## Pliki, które nie są PHP, a warto je znać
 
