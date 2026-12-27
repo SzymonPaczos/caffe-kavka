@@ -68,8 +68,10 @@ Konto:
 
 Zamówienia klienta (zalogowani):
 
-- `public/zamow.php`: adres dostawy podpowiedziany z profilu i zapis zamówienia w transakcji: nagłówek, pozycje
-  i warunkowe zmniejszenie stanu; gdy czegoś zabraknie, `rollBack` cofa całość. Wysyła mail z potwierdzeniem.
+- `public/zamow.php`: podsumowanie (produkty z ilością i ceną, suma), adres dostawy podpowiedziany z profilu i zapis
+  zamówienia w transakcji: nagłówek, pozycje i warunkowe zmniejszenie stanu; gdy czegoś zabraknie, `rollBack` cofa całość.
+  Formularz odsyła w ukrytym polu podsumowanie, które klient widział; jeśli skład, ilości albo ceny są już inne,
+  zamówienie nie jest zapisywane, tylko strona pokazuje nowe podsumowanie. Wysyła mail z potwierdzeniem.
 - `public/zamowienia.php`: lista zamówień zalogowanego użytkownika.
 - `public/zamowienie.php`: szczegóły jednego zamówienia, pobierane z warunkiem `user_id`, więc cudze daje 404.
 

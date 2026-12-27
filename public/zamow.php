@@ -7,12 +7,18 @@ $lines = Cart::lines();
 if ($lines === []) {
     redirect('/koszyk', 'Koszyk jest pusty.', 'error');
 }
+// Podsumowanie, które klient widzi w formularzu: id, ilość i cena każdej pozycji, np. "2x2@6200,4x1@4200".
+// Wraca w ukrytym polu; przy zapisie musi się zgadzać z tym, co jest teraz w koszyku i w bazie.
+$summary = implode(',', array_map(fn(array $line): string => "{$line['id']}x{$line['quantity']}@{$line['price_gr']}", $lines));
 
 $form = $me;
 $errors = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $form = form_values(['first_name', 'last_name', 'street', 'postal_code', 'city']);
     $errors = validate_person($form, true);
+    if (post('summary') !== $summary) {
+        $errors['summary'] = 'Ceny lub koszyk zmieniły się, sprawdź podsumowanie.';
+    }
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $errors === []) {
     // Wszystko albo nic: jeśli czegoś zabraknie, rollBack cofa nagłówek zamówienia i wszystkie zmiany stanów.
@@ -51,9 +57,20 @@ $title = 'Zamówienie';
 require ROOT . '/templates/header.php';
 ?>
 <h1>Zamówienie</h1>
+<?php if (isset($errors['summary'])): ?><p class="flash flash-error"><?= e($errors['summary']) ?></p><?php endif ?>
 <div class="columns">
+  <section class="summary">
+    <h2>Do zapłaty: <?= price(Cart::total($lines)) ?></h2>
+    <ul>
+      <?php foreach ($lines as $line): ?>
+        <li><?= e($line['name']) ?>: <?= e($line['quantity']) ?> × <?= price($line['price_gr']) ?></li>
+      <?php endforeach ?>
+    </ul>
+    <p><a href="/koszyk">Zmień koszyk</a></p>
+  </section>
   <form method="post" class="stack">
     <?= csrf_field() ?>
+    <input type="hidden" name="summary" value="<?= e($summary) ?>">
     <h2>Adres dostawy</h2>
     <?= field('Imię', 'first_name', $form, $errors) ?>
     <?= field('Nazwisko', 'last_name', $form, $errors) ?>
@@ -62,9 +79,5 @@ require ROOT . '/templates/header.php';
     <?= field('Miasto', 'city', $form, $errors) ?>
     <button>Zamawiam i płacę przy odbiorze</button>
   </form>
-  <section class="summary">
-    <h2>Do zapłaty: <?= price(Cart::total($lines)) ?></h2>
-    <p><?= e(Cart::count()) ?> szt. w koszyku · <a href="/koszyk">zmień koszyk</a></p>
-  </section>
 </div>
 <?php require ROOT . '/templates/footer.php';

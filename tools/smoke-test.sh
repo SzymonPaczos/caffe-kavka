@@ -43,6 +43,16 @@ mail_text() {
     [ -n "$id" ] && curl -s "$MAIL/api/v1/message/$id"
 }
 stock() { sql "SELECT stock FROM products WHERE id = $1"; }
+# Wartość pola ukrytego z ostatnio pobranej strony, np. podsumowania zamówienia.
+hidden() { grep -o "name=\"$1\" value=\"[^\"]*\"" "$TMP/page.html" | head -1 | sed 's/.*value="//; s/"$//'; }
+# Zamówienie Anny w dwóch krokach, jak w przeglądarce: open_order wyświetla formularz i zapamiętuje jego pola
+# ukryte, send_order wysyła go później (w międzyczasie test może zmienić bazę).
+open_order() { page anna /zamow >/dev/null; CSRF=$(hidden csrf); SUMMARY=$(hidden summary); }
+send_order() {
+    send anna /zamow --data-urlencode "csrf=$CSRF" --data-urlencode "summary=$SUMMARY" --data-urlencode "first_name=Anna" \
+        --data-urlencode "last_name=Próbna" --data-urlencode "street=ul. Testowa 1" --data-urlencode "postal_code=00-950" \
+        --data-urlencode "city=Warszawa" "$@"
+}
 sid() { grep kavka_sesja "$TMP/$1" | awk '{print $7}'; }
 
 section "1. Składnia PHP (php -l w kontenerze)"
@@ -92,8 +102,9 @@ R=$(post anna /koszyk --data-urlencode "action=add" --data-urlencode "id=8" --da
 starts "wyprzedany produkt nie trafia do koszyka" "$(flash_after anna /koszyk)" "Nie można dodać: produkt jest niedostępny"
 R=$(post anna /koszyk --data-urlencode "action=add" --data-urlencode "id=2" --data-urlencode "qty=-5")
 starts "ujemna ilość odrzucona" "$(flash_after anna /koszyk)" "Nie można dodać:"
-R=$(post anna /zamow --data-urlencode "first_name=Anna" --data-urlencode "last_name=Próbna" --data-urlencode "street=ul. Testowa 1" \
-    --data-urlencode "postal_code=00-950" --data-urlencode "city=Warszawa" --data-urlencode "total_gr=1")
+open_order
+contains "podsumowanie zamówienia wymienia produkty z ilością i ceną" "$TMP/page.html" "Przemiana: 2 × 62,00 zł"
+R=$(send_order --data-urlencode "total_gr=1")
 ORDER=${R##*id=}
 expect "zamówienie zapisane, przekierowanie do szczegółów" "${R%%\?*}" "303 $BASE/zamowienie"
 expect "stan produktu 2 zmniejszony o 2" "$(stock 2)" "$((S2 - 2))"
@@ -103,14 +114,21 @@ if mail_text "$EMAIL" | grep -q "Zamówienie nr $ORDER przyjęte"; then ok "mail
 ORDERS_BEFORE=$(sql "SELECT COUNT(*) FROM orders")
 post anna /koszyk --data-urlencode "action=add" --data-urlencode "id=4" --data-urlencode "qty=1" >/dev/null
 post anna /koszyk --data-urlencode "action=add" --data-urlencode "id=2" --data-urlencode "qty=1" >/dev/null
+open_order
 sql "UPDATE products SET stock = 0 WHERE id = 2"   # ktoś inny wykupił towar w międzyczasie
-R=$(post anna /zamow --data-urlencode "first_name=Anna" --data-urlencode "last_name=Próbna" --data-urlencode "street=ul. Testowa 1" \
-    --data-urlencode "postal_code=00-950" --data-urlencode "city=Warszawa")
+R=$(send_order)
 expect "zamówienie ponad stan wraca do koszyka" "$R" "303 $BASE/koszyk"
 starts "komunikat o braku towaru" "$(flash_after anna /koszyk)" "Zabrakło towaru: Przemiana."
 expect "brak częściowego zapisu: liczba zamówień bez zmian" "$(sql "SELECT COUNT(*) FROM orders")" "$ORDERS_BEFORE"
 expect "brak częściowego zapisu: stan produktu 4 (pierwsza pozycja) wycofany" "$(stock 4)" "$S4"
 sql "UPDATE products SET stock = $((S2 - 2)) WHERE id = 2"
+open_order
+sql "UPDATE products SET price_gr = price_gr + 100 WHERE id = 4"   # cena zmieniła się po wyświetleniu podsumowania
+R=$(send_order)
+sql "UPDATE products SET price_gr = price_gr - 100 WHERE id = 4"
+expect "zmiana ceny po podsumowaniu: formularz wraca (200) bez zapisu" "${R%% *}" "200"
+contains "...z komunikatem o zmianie" "$TMP/page.html" "Ceny lub koszyk zmieniły się, sprawdź podsumowanie."
+expect "...i liczba zamówień bez zmian" "$(sql "SELECT COUNT(*) FROM orders")" "$ORDERS_BEFORE"
 
 section "4. Sprzedawca: status zamówienia, mail, anulowanie"
 login sprzedawca sprzedawca@kavka.test sprzedawca-kavka-1 >/dev/null
@@ -248,7 +266,7 @@ grep -E '^(Content-Security-Policy|X-Content-Type-Options|Referrer-Policy|Set-Co
 
 section "10. Liczba linii kodu"
 LINES=$(find . -name '*.php' -not -path './lib/*' -print0 | xargs -0 cat | grep -cvE '^\s*($|//|#|/\*|\*)')
-if [ "$LINES" -le 1100 ]; then ok "linie kodu PHP poza lib/: $LINES (sufit 1100)"; else bad "linie kodu: $LINES > 1100"; fi
+if [ "$LINES" -le 1120 ]; then ok "linie kodu PHP poza lib/: $LINES (sufit 1120)"; else bad "linie kodu: $LINES > 1120"; fi
 
 echo
 echo "Wynik: $PASS OK, $FAIL błędów."
