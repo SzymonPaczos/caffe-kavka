@@ -55,6 +55,9 @@ send_order() {
 }
 sid() { grep kavka_sesja "$TMP/$1" | awk '{print $7}'; }
 
+# Najmniejszy poprawny PNG (1x1 piksel) do testów zdjęć produktu.
+printf 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' | base64 -d > "$TMP/kawa.png"
+
 section "1. Składnia PHP (php -l w kontenerze)"
 echo "  $(docker compose exec -T app php -r 'echo "PHP ", PHP_VERSION;')"
 LINT=$(docker compose exec -T app sh -c 'find /var/www/html -name "*.php" -print0 | xargs -0 -n1 php -l' 2>&1)
@@ -165,6 +168,33 @@ R=$(post sprzedawca "/panel/zamowienie?id=2" --data-urlencode "status=anulowane"
 expect "wysłanego zamówienia nie da się anulować" "$(sql "SELECT status FROM orders WHERE id = 2")" "wysłane"
 expect "...i stan magazynu się nie zmienia" "$(stock 2) $(stock 8)" "$S2 $S8"
 
+section "4b. Sprzedawca: edycja produktu nie nadpisuje stanu zmienionego w międzyczasie"
+R=$(post sprzedawca /panel/produkt --data-urlencode "action=save" --data-urlencode "name=Stan testowy" --data-urlencode "type=akcesoria" \
+    --data-urlencode "price=5" --data-urlencode "stock=10" --data-urlencode "origin=" --data-urlencode "description=")
+STOCK_ID=${R##*id=}
+page sprzedawca "/panel/produkt?id=$STOCK_ID" >/dev/null
+CSRF=$(hidden csrf)
+SEEN=$(hidden stock_seen)
+sql "UPDATE products SET stock = 8 WHERE id = $STOCK_ID"   # w tym czasie klient kupił 2 sztuki
+R=$(send sprzedawca "/panel/produkt?id=$STOCK_ID" --data-urlencode "csrf=$CSRF" --data-urlencode "stock_seen=$SEEN" \
+    --data-urlencode "action=save" --data-urlencode "name=Stan testowy" --data-urlencode "type=akcesoria" --data-urlencode "price=5" \
+    --data-urlencode "stock=10" --data-urlencode "origin=" --data-urlencode "description=Poprawiony opis")
+expect "zapis formularza otwartego przy starym stanie odrzucony" "$(flash_after sprzedawca "/panel/produkt?id=$STOCK_ID")" "Stan zmienił się w międzyczasie, sprawdź i zapisz ponownie."
+expect "...stan w bazie nie nadpisany, opis bez zmian" "$(sql "SELECT stock, description FROM products WHERE id = $STOCK_ID" | tr '\t' ' ')" "8 "
+UPLOADS=$(ls public/uploads | wc -l)
+send sprzedawca "/panel/produkt?id=$STOCK_ID" --form-string "csrf=$CSRF" --form-string "stock_seen=$SEEN" --form-string "action=save" \
+    --form-string "name=Stan testowy" --form-string "type=akcesoria" --form-string "price=5" --form-string "stock=10" \
+    -F "image=@$TMP/kawa.png" >/dev/null
+expect "...nowe zdjęcie z odrzuconego zapisu usunięte z uploads/" "$(ls public/uploads | wc -l)" "$UPLOADS"
+expect "...a produkt bez zdjęcia" "$(sql "SELECT image IS NULL FROM products WHERE id = $STOCK_ID")" "1"
+page sprzedawca "/panel/produkt?id=$STOCK_ID" >/dev/null
+R=$(send sprzedawca "/panel/produkt?id=$STOCK_ID" --data-urlencode "csrf=$(hidden csrf)" --data-urlencode "stock_seen=$(hidden stock_seen)" \
+    --data-urlencode "action=save" --data-urlencode "name=Stan testowy" --data-urlencode "type=akcesoria" --data-urlencode "price=5" \
+    --data-urlencode "stock=8" --data-urlencode "origin=" --data-urlencode "description=")
+expect "zapis z aktualnym stanem przechodzi, także bez żadnej zmiany" "$R" "303 $BASE/panel/produkt?id=$STOCK_ID"
+expect "...z komunikatem o zapisie" "$(flash_after sprzedawca "/panel/produkt?id=$STOCK_ID")" "Produkt zapisany."
+post sprzedawca "/panel/produkt?id=$STOCK_ID" --data-urlencode "action=delete" >/dev/null
+
 section "5. Administrator: użytkownicy"
 login admin admin@kavka.test admin-kavka-1 >/dev/null
 NEW="nowy-$RUN@kavka.test"
@@ -223,7 +253,6 @@ send sprzedawca /panel/produkt --form-string "csrf=$(token sprzedawca /panel/pro
     -F "image=@$TMP/zdjecie.jpg;type=image/jpeg" >/dev/null
 contains "plik .php przemianowany na .jpg odrzucony" "$TMP/page.html" "Zdjęcie musi być plikiem JPG, PNG albo WebP"
 expect "...i produkt nie został zapisany" "$(sql "SELECT COUNT(*) FROM products WHERE name = 'Podrzutek'")" "0"
-printf 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' | base64 -d > "$TMP/kawa.png"
 R=$(send sprzedawca /panel/produkt --form-string "csrf=$(token sprzedawca /panel/produkt)" --form-string "action=save" \
     --form-string "name=Zdjęcie testowe" --form-string "type=akcesoria" --form-string "price=1" --form-string "stock=1" \
     --form-string "is_visible=0" -F "image=@$TMP/kawa.png;filename=moje zdjęcie.png")

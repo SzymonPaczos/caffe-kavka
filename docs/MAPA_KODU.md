@@ -24,7 +24,8 @@ Każdy plik PHP w jednym, dwóch zdaniach: co robi i z czego korzysta. Kolejnoś
   (grosze), `post()`, `get()`, `to_int()`, `redirect()` z komunikatem, `flash()`, token CSRF, `error_page()`,
   `find_or_404()`, generatory pól formularza `field()` i `select()` oraz walidacja `validate_person()` i `password_error()`.
   Na górze stałe: role, rodzaje produktów, statusy zamówień.
-- `src/Db.php`: klasa `Db` z jednym połączeniem PDO (wyjątki, prawdziwe zapytania przygotowane) i trzema skrótami:
+- `src/Db.php`: klasa `Db` z jednym połączeniem PDO (wyjątki, prawdziwe zapytania przygotowane, `rowCount()` liczy
+  wiersze spełniające `WHERE`, nawet gdy `UPDATE` niczego nie zmienił) i trzema skrótami:
   `run()` wykonuje zapytanie z parametrami `?`, `one()` zwraca jeden wiersz albo null, `all()` wszystkie wiersze.
 - `src/Auth.php`: klasa `Auth`: `user()` czyta zalogowanego użytkownika z bazy po id z sesji, `login()` sprawdza hasło,
   blokadę po 5 błędach i aktywność konta, `logout()` niszczy sesję, `requireRole()` pilnuje dostępu na początku strony.
@@ -81,6 +82,8 @@ Panel sprzedawcy (sprzedawca i admin):
 - `public/panel/produkty.php`: tabela wszystkich produktów, także ukrytych.
 - `public/panel/produkt.php`: dodawanie i edycja produktu ze zdjęciem (sprawdzanie typu przez `finfo`
   i `getimagesize`, losowa nazwa pliku, usuwanie starego), ukrywanie i usuwanie tylko produktów bez zamówień.
+  Zapis edycji ma w `UPDATE` warunek na stan z chwili otwarcia formularza (ukryte pole), więc nie nadpisze
+  sprzedaży z międzyczasu; przy odrzuconym zapisie nowe zdjęcie jest usuwane.
 - `public/panel/zamowienia.php`: lista zamówień wszystkich klientów z filtrem statusu (biała lista).
 - `public/panel/zamowienie.php`: szczegóły zamówienia i zmiana statusu w transakcji; anulowanie zwraca towar na stan,
   statusy „zrealizowane” i „anulowane” są końcowe, klient dostaje mail o zmianie.

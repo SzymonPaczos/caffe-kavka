@@ -21,6 +21,9 @@ if ($id !== null) {
     $product = find_or_404('SELECT * FROM products WHERE id = ?', [$id]);
     $product['price'] = price($product['price_gr'], '');
 }
+// Stan magazynu z chwili otwarcia formularza: wraca w ukrytym polu, a zapis przejdzie tylko wtedy,
+// gdy w bazie jest dalej ten sam (ktoś mógł w tym czasie kupić towar).
+$stockSeen = $_SERVER['REQUEST_METHOD'] === 'POST' ? to_int(post('stock_seen'), 0) : $product['stock'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $id !== null && post('action') === 'delete') {
     // Produktu z zamówień nie usuwamy, bo historia zamówień musi się zgadzać. Taki produkt można ukryć.
@@ -75,9 +78,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && post('action') === 'save' && $error
     if ($id === null) {
         Db::run('INSERT INTO products (name, type, description, origin, price_gr, stock, image, is_visible) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', $params);
         $id = (int) Db::pdo()->lastInsertId();
-    } else {
-        Db::run('UPDATE products SET name = ?, type = ?, description = ?, origin = ?, price_gr = ?, stock = ?, image = ?, is_visible = ?
-            WHERE id = ?', [...$params, $id]);
+    } elseif (Db::run('UPDATE products SET name = ?, type = ?, description = ?, origin = ?, price_gr = ?, stock = ?, image = ?, is_visible = ?
+            WHERE id = ? AND stock = ?', [...$params, $id, $stockSeen])->rowCount() !== 1) {
+        // Warunek na stan z chwili otwarcia formularza (jak warunek na stary status przy zmianie statusu zamówienia)
+        // nie dopasował wiersza: ktoś w tym czasie kupił towar. Nic nie zapisujemy, a nowe zdjęcie,
+        // już przeniesione do uploads/, usuwamy.
+        if ($extension !== null) {
+            unlink(ROOT . '/public/uploads/' . $product['image']);
+        }
+        redirect("/panel/produkt?id=$id", 'Stan zmienił się w międzyczasie, sprawdź i zapisz ponownie.', 'error');
     }
     // Nowe zdjęcie zastąpiło stare, więc stary plik usuwamy z dysku.
     if ($oldImage !== null && $oldImage !== $product['image']) {
@@ -94,6 +103,7 @@ require ROOT . '/templates/header.php';
 <div class="columns">
   <form method="post" enctype="multipart/form-data" class="stack">
     <?= csrf_field() ?>
+    <input type="hidden" name="stock_seen" value="<?= e($stockSeen) ?>">
     <?= field('Nazwa', 'name', $product, $errors) ?>
     <?= select('Rodzaj', 'type', array_combine(PRODUCT_TYPES, PRODUCT_TYPES), $product['type'], $errors) ?>
     <?= field('Pochodzenie', 'origin', $product, $errors) ?>

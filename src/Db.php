@@ -13,6 +13,9 @@ final class Db {
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,       // błąd SQL rzuca wyjątek, nie przechodzi po cichu
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,  // wiersze jako tablice z nazwami kolumn
                 PDO::ATTR_EMULATE_PREPARES => false,               // prawdziwe zapytania przygotowane po stronie MariaDB
+                // rowCount() po UPDATE liczy wiersze spełniające WHERE, także gdy zapis niczego nie zmienił
+                // (np. produkt zapisany bez zmian); bez tego takie wiersze dawałyby 0.
+                Pdo\Mysql::ATTR_FOUND_ROWS => true,
             ]);
         }
         return self::$pdo;
