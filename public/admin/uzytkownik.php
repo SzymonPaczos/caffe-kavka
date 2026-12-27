@@ -50,21 +50,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && post('action') === 'save') {
     }
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && post('action') === 'save' && $errors === []) {
-    $params = [$form['email'], $form['role'], $form['first_name'], $form['last_name'], $form['phone'],
-        $form['street'], $form['postal_code'], $form['city'], $form['is_active']];
+    // Skrót hasła liczymy raz i zapisujemy w tym samym INSERT albo UPDATE (ostatni parametr). Puste pole przy edycji
+    // daje null, a COALESCE w UPDATE zostawia wtedy dotychczasowy skrót.
+    $params = [$form['email'], $form['role'], $form['first_name'], $form['last_name'], $form['phone'], $form['street'],
+        $form['postal_code'], $form['city'], $form['is_active'], $password === '' ? null : password_hash($password, PASSWORD_DEFAULT)];
     if ($id === null) {
         Db::run('INSERT INTO users (email, role, first_name, last_name, phone, street, postal_code, city, is_active, password_hash)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...$params, password_hash($password, PASSWORD_DEFAULT)]);
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', $params);
         $id = (int) Db::pdo()->lastInsertId();
     } else {
         // Zapis przez admina zdejmuje blokadę logowania i unieważnia link aktywacyjny:
         // o aktywności konta decyduje odtąd administrator.
         Db::run('UPDATE users SET email = ?, role = ?, first_name = ?, last_name = ?, phone = ?, street = ?, postal_code = ?, city = ?,
-            is_active = ?, failed_logins = 0, locked_until = NULL, activation_token_hash = NULL, activation_expires_at = NULL
-            WHERE id = ?', [...$params, $id]);
-    }
-    if ($password !== '') {
-        Db::run('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), $id]);
+            is_active = ?, password_hash = COALESCE(?, password_hash), failed_logins = 0, locked_until = NULL,
+            activation_token_hash = NULL, activation_expires_at = NULL WHERE id = ?', [...$params, $id]);
     }
     redirect("/admin/uzytkownik?id=$id", 'Zapisano.');
 }

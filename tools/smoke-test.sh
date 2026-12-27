@@ -203,9 +203,16 @@ R=$(post admin /admin/uzytkownik --data-urlencode "action=save" --data-urlencode
     --data-urlencode "password=haslo-nowego-1" --data-urlencode "password2=haslo-nowego-1")
 NEW_ID=${R##*id=}
 expect "admin dodaje użytkownika" "$(sql "SELECT role, is_active FROM users WHERE email = '$NEW'" | tr '\t' ' ')" "klient 1"
+NEW_HASH=$(sql "SELECT password_hash FROM users WHERE id = $NEW_ID")
 post admin "/admin/uzytkownik?id=$NEW_ID" --data-urlencode "action=save" --data-urlencode "email=$NEW" --data-urlencode "role=sprzedawca" \
     --data-urlencode "first_name=Karol" --data-urlencode "last_name=Zmieniony" --data-urlencode "password=" --data-urlencode "password2=" >/dev/null
 expect "edycja roli i danych, odznaczone pole = dezaktywacja" "$(sql "SELECT role, last_name, is_active FROM users WHERE id = $NEW_ID" | tr '\t' ' ')" "sprzedawca Zmieniony 0"
+expect "...puste pole hasła zostawia dotychczasowe hasło" "$(sql "SELECT password_hash FROM users WHERE id = $NEW_ID")" "$NEW_HASH"
+post admin "/admin/uzytkownik?id=$NEW_ID" --data-urlencode "action=save" --data-urlencode "email=$NEW" --data-urlencode "role=klient" \
+    --data-urlencode "first_name=Karol" --data-urlencode "last_name=Nowy" --data-urlencode "is_active=1" \
+    --data-urlencode "password=inne-haslo-nowego" --data-urlencode "password2=inne-haslo-nowego" >/dev/null
+R=$(login nowy "$NEW" "inne-haslo-nowego")
+expect "admin ustawia hasło innemu użytkownikowi, nowe hasło działa" "${R%% *}" "303"
 post admin "/admin/uzytkownik?id=$NEW_ID" --data-urlencode "action=delete" >/dev/null
 expect "użytkownik bez zamówień usunięty" "$(sql "SELECT COUNT(*) FROM users WHERE id = $NEW_ID")" "0"
 ANNA_ID=$(sql "SELECT id FROM users WHERE email = '$EMAIL'")
