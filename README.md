@@ -20,7 +20,8 @@ docker compose up -d --build
 ```
 
 - sklep: <http://127.0.0.1:8080>
-- poczta testowa (Mailpit, tu trafiają wszystkie maile, np. link aktywacyjny): <http://127.0.0.1:8025>
+- poczta testowa (Mailpit, tu trafiają wszystkie maile, np. link aktywacyjny): <http://127.0.0.1:8025>;
+  port ustawia `MAILPIT_PORT` w `.env` (domyślnie 8025)
 
 Przy pierwszym starcie baza wczytuje `db/schema.sql`, `db/seed-produkty.sql` i `db/seed-konta-testowe.sql`.
 Kod jest podpięty do kontenera, więc zmiany w plikach widać od razu po odświeżeniu strony.
@@ -29,9 +30,13 @@ Kod jest podpięty do kontenera, więc zmiany w plikach widać od razu po odświ
 - baza od nowa (kasuje wszystkie dane): `docker compose down -v`, potem `docker compose up -d`
 - test całości: `tools/smoke-test.sh` (przy działającym Dockerze)
 
+**Test dymny uruchamia się tylko lokalnie.** Zmienia bazę (zakłada konta i zamówienia, na chwilę zmienia stany,
+ceny i widoczność produktów), zapisuje i kasuje pliki w `public/uploads/` i przestawia czas w plikach sesji
+w kontenerze. Na serwerze z prawdziwymi danymi nie wolno go uruchamiać.
+
 ## Konta testowe
 
-**Tylko lokalnie.** Na serwerze produkcyjnym te konta trzeba usunąć albo ustawić im inne hasła.
+**Tylko lokalnie.** Konta i przykładowe zamówienia są w `db/seed-konta-testowe.sql`, którego nie wgrywa się na serwer.
 
 | Rola | E-mail | Hasło |
 |---|---|---|
@@ -84,10 +89,37 @@ Linie kodu w plikach `.php` poza `lib/` (bez pustych i bez samych komentarzy):
 find . -name '*.php' -not -path './lib/*' -print0 | xargs -0 cat | grep -cvE '^\s*($|//|#|/\*|\*)'
 ```
 
-Wynik: **1086** (z lokalnym `config/config.php`).
+Wynik: **1120** (z lokalnym `config/config.php`).
 
-## Na hosting (później)
+## Na hosting (alwaysdata)
 
-Katalog główny domeny ustawić na `public/`, w `config/config.php` wpisać dane bazy i SMTP od hostingu,
-`'debug' => false` i prawdziwy `base_url`. Schemat bazy z `db/schema.sql`; danych testowych z hasłami z tego README
-na produkcję nie wgrywać.
+Krótka procedura wdrożenia. Hasła do bazy i poczty są tylko w panelu hostingu i w `config/config.php` na serwerze,
+nigdy w repozytorium.
+
+1. **Strona.** W panelu alwaysdata dodać stronę typu PHP, wersja **PHP 8.4**. Katalog główny strony ustawić
+   na `public/` projektu (np. `/www/caffe-kavka/public/`), żeby `src/`, `config/`, `db/` i `lib/` nie były
+   dostępne z sieci. Włączyć HTTPS (certyfikat Let's Encrypt z panelu).
+2. **Rozszerzenia PHP:** `pdo_mysql`, `mbstring`, `fileinfo`, `openssl` (połączenie SMTP z TLS). Na alwaysdata
+   są zwykle włączone; sprawdzić to w `phpinfo()` albo `php -m` przez SSH.
+3. **Pliki.** Wgrać projekt przez SSH (`git clone`) albo SFTP, razem z `lib/` i z ukrytymi plikami
+   `public/.htaccess` oraz `public/uploads/.htaccess` (część klientów SFTP pomija pliki z kropką).
+   Pierwszy daje adresy bez `.php` i strony błędów, drugi blokuje w `uploads/` wszystko poza zdjęciami.
+4. **Konfiguracja.** Na serwerze `cp config/config.example.php config/config.php` i wpisać:
+   `'debug' => false`, `'base_url' => 'https://<adres sklepu>'` (bez ukośnika na końcu), dane bazy z panelu
+   (host w rodzaju `mysql-<konto>.alwaysdata.net`) i ustawienia SMTP hostingu (np. `smtp-<konto>.alwaysdata.net`,
+   port 587 z `'secure' => 'tls'`, login i hasło skrzynki, `from` z adresem tej skrzynki).
+5. **Baza.** Utworzyć bazę MariaDB w panelu i zaimportować (phpMyAdmin albo `mysql` przez SSH) najpierw
+   `db/schema.sql`, potem `db/seed-produkty.sql`. Pliku `db/seed-konta-testowe.sql` nie importować.
+6. **Pierwszy administrator.** Założyć konto przez formularz rejestracji, aktywować je linkiem z maila,
+   a potem nadać mu rolę w bazie: `UPDATE users SET role = 'admin' WHERE email = '<adres>';`.
+   Dalszych użytkowników i role ustawia już ten administrator w panelu.
+7. **Prawa zapisu.** `public/uploads/` musi być zapisywalny dla PHP. Na alwaysdata PHP działa jako użytkownik
+   konta, więc wystarczą prawa 755 dla katalogu (pliki 644). Nigdy 0777.
+
+Sprawdzenie po wdrożeniu:
+
+- rejestracja nowego konta: mail z linkiem aktywacyjnym dochodzi, link aktywuje konto;
+- zamówienie: zapis, zmniejszony stan produktu, mail z potwierdzeniem;
+- zmiana statusu w panelu sprzedawcy: komunikat „Wysłano powiadomienie do klienta.” i mail u klienta;
+- dodanie zdjęcia produktu w panelu: zdjęcie widać w katalogu, a adres `/uploads/` daje 403;
+- nieistniejący adres pokazuje stronę 404 sklepu, a błąd nie pokazuje szczegółów (`debug` wyłączony).
