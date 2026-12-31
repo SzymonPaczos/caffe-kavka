@@ -107,7 +107,7 @@ nigdy w repozytorium.
 4. **Konfiguracja.** Na serwerze `cp config/config.example.php config/config.php` i wpisać:
    `'debug' => false`, `'base_url' => 'https://<adres sklepu>'` (bez ukośnika na końcu), dane bazy z panelu
    (host w rodzaju `mysql-<konto>.alwaysdata.net`) i ustawienia SMTP hostingu (np. `smtp-<konto>.alwaysdata.net`,
-   port 587 z `'secure' => 'tls'`, login i hasło skrzynki, `from` z adresem tej skrzynki).
+   port 465 z `'secure' => 'ssl'`, login i hasło skrzynki, `from` z adresem tej skrzynki).
 5. **Baza.** Utworzyć bazę MariaDB w panelu i zaimportować (phpMyAdmin albo `mysql` przez SSH) najpierw
    `db/schema.sql`, potem `db/seed-produkty.sql`. Pliku `db/seed-konta-testowe.sql` nie importować.
 6. **Pierwszy administrator.** Założyć konto przez formularz rejestracji, aktywować je linkiem z maila,
